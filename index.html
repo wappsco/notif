@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Notification Generator ✨</title>
+    <!-- Menggunakan Tailwind CSS untuk styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Menggunakan Google Fonts untuk tampilan yang lebih modern -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        /* Style kustom untuk body dan font */
+        body {
+            font-family: 'Inter', sans-serif;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        /* Animasi untuk notifikasi saat muncul dan hilang */
+        .notification-enter {
+            animation: fadeInDown 0.5s forwards;
+        }
+
+        .notification-exit {
+            animation: fadeOutUp 0.5s forwards;
+        }
+
+        @keyframes fadeInDown {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes fadeOutUp {
+            from {
+                opacity: 1;
+                transform: translateY(0);
+            }
+            to {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+        }
+        
+        /* Animasi spinner */
+        .spinner {
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="bg-gray-900 text-white flex items-center justify-center min-h-screen p-4">
+
+    <!-- Kontainer utama untuk generator -->
+    <div class="w-full max-w-lg">
+        <div class="bg-gray-800 rounded-2xl shadow-2xl p-8">
+            <h1 class="text-3xl font-bold text-center mb-2">Notification Generator</h1>
+            <p class="text-center text-gray-400 mb-8">Buat notifikasi pesanan kustom di sini.</p>
+
+            <!-- Kontainer untuk menampung notifikasi yang muncul -->
+            <div id="notification-container" class="w-full mb-6 space-y-4">
+                <!-- Notifikasi akan ditambahkan di sini oleh JavaScript -->
+            </div>
+
+            <!-- Form untuk input data notifikasi -->
+            <form id="notification-form" class="space-y-6">
+                <div>
+                    <div class="flex justify-between items-center mb-2">
+                        <label for="service" class="block text-sm font-medium text-gray-300">Layanan</label>
+                        <button type="button" id="generate-description-btn" class="text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-1 px-3 rounded-full transition duration-300 flex items-center">
+                            <span id="gemini-btn-text">✨ Buat Deskripsi Otomatis</span>
+                            <svg id="gemini-btn-spinner" class="spinner h-4 w-4 text-white ml-2 hidden" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                            </svg>
+                        </button>
+                    </div>
+                    <textarea id="service" rows="4" class="w-full bg-gray-700 border border-gray-600 text-white rounded-lg p-3 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition duration-200" placeholder="Ketik nama layanan singkat (misal: 'Likes Instagram') lalu klik tombol ✨ di atas.">Instagram Followers MDN 22 [ Refill 365 days ] [ Working after update ] [ Old Mix ] [ 50k/day ] [ Non Drop ] [ Flagg off ]</textarea>
+                </div>
+                <div>
+                    <label for="target" class="block text-sm font-medium text-gray-300 mb-2">Target</label>
+                    <input type="text" id="target" value="cindysintyaaaa" class="w-full bg-gray-700 border border-gray-600 text-white rounded-lg p-3 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition duration-200" placeholder="Username target">
+                </div>
+                <div>
+                    <label for="amount" class="block text-sm font-medium text-gray-300 mb-2">Jumlah Pesan</label>
+                    <input type="number" id="amount" value="1000" class="w-full bg-gray-700 border border-gray-600 text-white rounded-lg p-3 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition duration-200" placeholder="Jumlah pesanan">
+                </div>
+                <div>
+                    <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 px-4 rounded-lg transition-transform transform hover:scale-105 duration-300 ease-in-out shadow-lg">
+                        Buat Notifikasi
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const form = document.getElementById('notification-form');
+        const container = document.getElementById('notification-container');
+        const generateDescBtn = document.getElementById('generate-description-btn');
+        const serviceTextarea = document.getElementById('service');
+        const geminiBtnText = document.getElementById('gemini-btn-text');
+        const geminiBtnSpinner = document.getElementById('gemini-btn-spinner');
+
+        // Fungsi untuk memanggil Gemini API
+        const callGeminiApi = async (userInput) => {
+            geminiBtnText.textContent = 'Membuat...';
+            geminiBtnSpinner.classList.remove('hidden');
+            generateDescBtn.disabled = true;
+
+            const apiKey = ""; // API key tidak diperlukan saat dijalankan di environment ini
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`;
+            
+            const systemPrompt = "You are an expert in social media marketing services. Your task is to generate a detailed, feature-rich service description based on a user's simple request. The description must be in Indonesian and follow a specific format using square brackets for each feature, like `[Refill 365 days] [Non Drop] [50k/day]`. Keep the descriptions concise, impactful, and realistic for social media services.";
+            const userQuery = `Buatkan deskripsi layanan untuk: "${userInput}"`;
+
+            const payload = {
+                contents: [{ parts: [{ text: userQuery }] }],
+                systemInstruction: { parts: [{ text: systemPrompt }] },
+            };
+
+            try {
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (!response.ok) {
+                    throw new Error(`API call failed with status: ${response.status}`);
+                }
+
+                const result = await response.json();
+                const generatedText = result.candidates?.[0]?.content?.parts?.[0]?.text;
+
+                if (generatedText) {
+                    serviceTextarea.value = generatedText.trim();
+                } else {
+                    serviceTextarea.value = 'Maaf, gagal membuat deskripsi. Coba lagi.';
+                }
+            } catch (error) {
+                console.error('Error calling Gemini API:', error);
+                serviceTextarea.value = 'Terjadi kesalahan. Periksa koneksi internet Anda dan coba lagi.';
+            } finally {
+                geminiBtnText.textContent = '✨ Buat Deskripsi Otomatis';
+                geminiBtnSpinner.classList.add('hidden');
+                generateDescBtn.disabled = false;
+            }
+        };
+        
+        // Event listener untuk tombol generate deskripsi
+        generateDescBtn.addEventListener('click', () => {
+            const userInput = serviceTextarea.value;
+            if (userInput.trim()) {
+                callGeminiApi(userInput);
+            } else {
+                serviceTextarea.placeholder = 'Tolong isi nama layanan terlebih dahulu!';
+            }
+        });
+
+        // Event listener untuk form notifikasi
+        form.addEventListener('submit', function(event) {
+            event.preventDefault();
+            const service = serviceTextarea.value;
+            const target = document.getElementById('target').value;
+            const amount = new Intl.NumberFormat('id-ID').format(document.getElementById('amount').value);
+            const orderId = Math.floor(10000000 + Math.random() * 90000000);
+            createNotification(orderId, service, target, amount);
+        });
+
+        // Fungsi untuk membuat notifikasi
+        function createNotification(orderId, service, target, amount) {
+            // Hapus notifikasi yang sudah ada
+            while(container.firstChild) {
+                container.removeChild(container.firstChild);
+            }
+
+            const notif = document.createElement('div');
+            notif.className = 'notification-enter'; 
+            
+            notif.innerHTML = `
+                <div class="rounded-xl shadow-lg p-3 w-full text-gray-800" style="background-color: #ddeedf;">
+                    <div class="flex items-start justify-between">
+                        <div class="flex items-start">
+                            <div class="flex-shrink-0">
+                                <svg class="h-6 w-6 text-green-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                </svg>
+                            </div>
+                            <div class="ml-3 w-0 flex-1">
+                                <p class="text-base font-bold">
+                                    Gotcha! <span class="font-normal">Pesanan berhasil dibuat:</span>
+                                </p>
+                            </div>
+                        </div>
+                        <div class="ml-4 flex-shrink-0 flex">
+                            <button class="close-btn inline-flex rounded-md text-gray-500 hover:text-gray-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-400">
+                                <span class="sr-only">Tutup</span>
+                                <svg class="h-5 w-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
+                                    <path d="M6.28 5.22a.75.75 0 00-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 101.06 1.06L10 11.06l3.72 3.72a.75.75 0 101.06-1.06L11.06 10l3.72-3.72a.75.75 0 00-1.06-1.06L10 8.94 6.28 5.22z" />
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="pl-9 mt-1 text-sm space-y-0.5 whitespace-pre-wrap">
+                        <p>- ID Pesanan: ${orderId}</p>
+                        <p>- Layanan: ${service}</p>
+                        <p>- Target: ${target}</p>
+                        <p>- Jumlah Pesan: ${amount}</p>
+                    </div>
+                </div>
+            `;
+
+            container.appendChild(notif);
+
+            const closeNotif = () => {
+                notif.classList.remove('notification-enter');
+                notif.classList.add('notification-exit');
+                notif.addEventListener('animationend', () => notif.remove());
+            };
+            
+            notif.querySelector('.close-btn').addEventListener('click', closeNotif);
+
+            setTimeout(closeNotif, 7000);
+        }
+    </script>
+
+</body>
+</html>
+
